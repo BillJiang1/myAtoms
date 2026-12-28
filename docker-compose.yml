@@ -1,0 +1,18 @@
+services:
+  web:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # 不配置 LLM_API_KEY 时自动使用内置 Mock 生成器
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://api.openai.com/v1}
+      - LLM_MODEL=${LLM_MODEL:-gpt-4o-mini}
+      - PORT=3000
+      - DB_FILE=/data/demo.db
+    volumes:
+      - demo-data:/data
+    restart: unless-stopped
+
+volumes:
+  demo-data:

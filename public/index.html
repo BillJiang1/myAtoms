@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Site Builder · 对话建站 Demo</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">◇</div>
+        <div>
+          <div class="brand-title">AI Site Builder</div>
+          <div class="brand-sub">用对话生成可交互、可持久化的网页应用</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <select id="app-switcher" title="我的应用" hidden></select>
+        <button id="new-app" class="btn ghost small" hidden>＋ 新建应用</button>
+        <button id="share-btn" class="btn ghost small" title="复制找回链接，换设备也能打开你的应用">复制找回链接</button>
+      </div>
+    </header>
+
+    <!-- 初始态：居中对话 -->
+    <main id="stage" class="stage">
+      <div class="hero">
+        <h1>你想做一个什么样的应用？</h1>
+        <p class="hero-sub">描述你的想法，AI 会生成代码并立刻运行。数据会自动持久化，无需注册。</p>
+        <form id="hero-form" class="composer hero-composer">
+          <textarea id="hero-input" rows="2" placeholder="例如：做一个记账本，可以记录每天的收入和支出…" maxlength="4000"></textarea>
+          <button class="btn primary" type="submit">生成</button>
+        </form>
+        <div class="chips">
+          <button class="chip" data-prompt="做一个记账本，可以记录每天的收入和支出，按月份筛选并统计结余">记账本</button>
+          <button class="chip" data-prompt="做一个待办清单，可以添加、勾选完成和删除，支持筛选">待办清单</button>
+          <button class="chip" data-prompt="做一个番茄钟，25分钟专注，完成的番茄记录下来">番茄钟</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 工作态：左对话 + 右预览 -->
+    <main id="workspace" class="workspace" hidden>
+      <section class="chat">
+        <div class="chat-head">
+          <div class="chat-title" id="chat-title">新应用</div>
+          <div class="chat-provider" id="provider-badge"></div>
+        </div>
+        <div class="messages" id="messages"></div>
+        <form id="chat-form" class="composer">
+          <textarea id="chat-input" rows="2" placeholder="继续描述要修改的内容，例如：加一个搜索框" maxlength="4000"></textarea>
+          <button class="btn primary" type="submit" id="send-btn">发送</button>
+        </form>
+      </section>
+
+      <section class="preview">
+        <div class="tabs" role="tablist">
+          <button class="tab on" data-tab="run">运行</button>
+          <button class="tab" data-tab="data">数据</button>
+          <button class="tab" data-tab="code">代码</button>
+          <div class="spacer"></div>
+          <button class="btn ghost small" id="reload-preview">刷新</button>
+        </div>
+        <div class="preview-body">
+          <div class="pane on" id="pane-run">
+            <div class="empty-hint" id="run-hint">
+              <div class="empty-icon">◇</div>
+              <p>应用将在这里运行</p>
+            </div>
+            <iframe id="preview-frame" title="应用预览" sandbox="allow-scripts" hidden></iframe>
+          </div>
+          <div class="pane" id="pane-data">
+            <div class="empty-hint" id="data-hint">
+              <div class="empty-icon">☰</div>
+              <p>生成应用后，这里会列出它的数据集合与文档</p>
+            </div>
+            <div id="data-view" hidden></div>
+          </div>
+          <div class="pane" id="pane-code">
+            <pre id="code-view"><code>生成应用后可查看源码</code></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/main.js"></script>
+</body>
+</html>
