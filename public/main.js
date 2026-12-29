@@ -108,19 +108,37 @@
     const wrap = document.createElement('div');
     wrap.className = 'msg assistant';
     wrap.innerHTML =
-      `<div class="avatar">AI</div><div class="bubble"><span class="thinking"><span class="spinner"></span>` +
-      `<span class="status-text">${esc(statusText)}</span></span>` +
-      `<div class="stream-preview" hidden></div></div>`;
+      `<div class="avatar">AI</div><div class="bubble">` +
+      `<div class="thinking-head"><span class="spinner"></span><span class="status-text">${esc(statusText)}</span></div>` +
+      `<ol class="steps"></ol>` +
+      `<div class="progress"><div class="progress-bar"></div></div>` +
+      `<div class="progress-meta">正在输出代码… <span class="char-count">0</span> 字符</div>` +
+      `</div>`;
     els.messages.appendChild(wrap);
     els.messages.scrollTop = els.messages.scrollHeight;
     const bubble = wrap.querySelector('.bubble');
+    const stepsEl = bubble.querySelector('.steps');
+    const barEl = bubble.querySelector('.progress-bar');
+    const metaEl = bubble.querySelector('.progress-meta');
+    const charEl = bubble.querySelector('.char-count');
+    const statusEl = bubble.querySelector('.status-text');
+    let seen = new Set();
     return {
       bubble,
-      setStatus(t) { bubble.querySelector('.status-text').textContent = t; },
+      setStatus(t) { statusEl.textContent = t; },
+      addStep(t) {
+        if (!t || seen.has(t)) return;
+        seen.add(t);
+        const li = document.createElement('li');
+        li.textContent = t;
+        stepsEl.appendChild(li);
+        els.messages.scrollTop = els.messages.scrollHeight;
+      },
       setStream(raw) {
-        const p = bubble.querySelector('.stream-preview');
-        p.hidden = false;
-        p.textContent = raw.length > 260 ? raw.slice(-260) : raw;
+        // 用「已输出字符数」代替原始 JSON，避免刷屏，同时让用户感知在推进
+        charEl.textContent = raw.length.toLocaleString('zh-CN');
+        barEl.style.width = Math.min(100, Math.round((raw.length / 12000) * 100)) + '%';
+        metaEl.textContent = `正在输出代码… ${raw.length.toLocaleString('zh-CN')} 字符`;
       },
       finish(msg, ok) {
         bubble.classList.add(ok ? 'ok' : 'err');
@@ -163,6 +181,7 @@
 
       const handle = (ev, data) => {
         if (ev === 'status') thinking.setStatus(data.text || '生成中…');
+        if (ev === 'thinking') thinking.addStep(data.text);
         if (ev === 'delta') {
           raw += data.text || '';
           thinking.setStream(raw);

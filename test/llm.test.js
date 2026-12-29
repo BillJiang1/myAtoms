@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { extractJson, normalizeResult, validateResult, createProvider, buildMessages } from '../src/llm.js';
+import { extractJson, normalizeResult, validateResult, createProvider, buildMessages, isThinkingStep } from '../src/llm.js';
 import { LLMConfig } from '../src/config.js';
 
 /** 无 Key 的 mock 配置 */
@@ -83,7 +83,7 @@ test('无 API Key 时使用 mock provider，且输出可被解析并通过校验
 
   const messages = buildMessages({ message: '做一个记账本，记录收入和支出' });
   let raw = '';
-  for await (const d of provider.stream(messages)) raw += d;
+  for await (const d of provider.stream(messages)) if (!isThinkingStep(d)) raw += d;
 
   const result = normalizeResult(extractJson(raw));
   assert.ok(result, 'mock 输出应为合法 JSON');
@@ -102,7 +102,7 @@ test('mock provider：关键词路由到不同模板', async () => {
   ];
   for (const [msg, col] of cases) {
     let raw = '';
-    for await (const d of provider.stream(buildMessages({ message: msg }))) raw += d;
+    for await (const d of provider.stream(buildMessages({ message: msg }))) if (!isThinkingStep(d)) raw += d;
     const r = normalizeResult(extractJson(raw));
     assert.equal(r.collections[0].name, col, msg);
   }

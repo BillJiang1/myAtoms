@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { isValidCollection } from './db.js';
 import { SDK_SOURCE } from './sdk.js';
-import { buildMessages, extractJson, normalizeResult, validateResult } from './llm.js';
+import { buildMessages, extractJson, normalizeResult, validateResult, isThinkingStep } from './llm.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(__dirname, '..', 'public');
@@ -178,6 +178,10 @@ export function createApp({ repo, provider, config }) {
 
         let raw = '';
         for await (const delta of provider.stream(messages, { signal: ac.signal })) {
+          if (isThinkingStep(delta)) {
+            out.send('thinking', { text: delta.text });
+            continue;
+          }
           raw += delta;
           out.send('delta', { text: delta });
         }

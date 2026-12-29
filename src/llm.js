@@ -126,10 +126,21 @@ export function validateResult(res) {
 
 const enc = new TextEncoder();
 
+/** 思考步骤标记：provider 用它向宿主传递「人话」进度，而非原始 token */
+const STEP = Symbol.for('asb.thinking-step');
+export const thinkingStep = (text) => ({ [STEP]: true, text });
+export const isThinkingStep = (v) => v != null && v[STEP] === true;
+
 async function* mockStream(messages) {
   const userMsg = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
   const lastReq = userMsg.split('【本轮修改需求】').pop().trim();
   const isUpdate = userMsg.includes('【当前已有应用】');
+
+  // 分阶段「思考」，让用户在等待时有可见反馈
+  yield thinkingStep(isUpdate ? '解析修改需求，读取当前应用结构…' : '理解你的需求，拆解功能与数据结构…');
+  await sleep(350);
+  yield thinkingStep('设计界面布局与交互逻辑…');
+  await sleep(350);
 
   let app;
   if (isUpdate) {
@@ -137,6 +148,11 @@ async function* mockStream(messages) {
   } else {
     app = buildMockNew(lastReq);
   }
+  yield thinkingStep(`确定数据集合：${(app.collections || []).map((c) => c.name).join('、') || '无'}`);
+  await sleep(300);
+  yield thinkingStep('生成 HTML / CSS / JavaScript 代码…');
+  await sleep(250);
+
   const json = JSON.stringify(app);
 
   // simulate streaming: emit chunks of the raw text
@@ -213,6 +229,7 @@ export function createProvider(config) {
     const baseUrl = (cfg.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
     const model = cfg.model || 'gpt-4o-mini';
     const timeoutMs = Number(cfg.timeoutMs || 120000);
+    yield thinkingStep(`正在调用模型 ${model} 生成应用…`);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(new Error('LLM 请求超时')), timeoutMs);
     const onAbort = () => ctrl.abort();
