@@ -199,16 +199,20 @@ function injectExport(html, collection) {
   return html.replace('</body>', snippet + '</body>');
 }
 
-export function createProvider(env = process.env) {
-  const apiKey = env.LLM_API_KEY || '';
-  if (!apiKey) {
-    return { name: 'mock', stream: mockStream };
-  }
-  const baseUrl = (env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
-  const model = env.LLM_MODEL || 'gpt-4o-mini';
-  const timeoutMs = Number(env.LLM_TIMEOUT_MS || 120000);
+export function createProvider(config) {
+  /** 当前生效的生成器名称（随配置动态变化） */
+  const name = () => (config.hasKey() ? 'openai-compatible' : 'mock');
 
   async function* stream(messages, { signal } = {}) {
+    const cfg = config.get();
+    // 无 Key 时自动回退到内置 Mock，保证始终可用
+    if (!cfg.apiKey) {
+      yield* mockStream(messages);
+      return;
+    }
+    const baseUrl = (cfg.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const model = cfg.model || 'gpt-4o-mini';
+    const timeoutMs = Number(cfg.timeoutMs || 120000);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(new Error('LLM 请求超时')), timeoutMs);
     const onAbort = () => ctrl.abort();
@@ -218,7 +222,7 @@ export function createProvider(env = process.env) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: `Bearer ${cfg.apiKey}`,
         },
         body: JSON.stringify({ model, messages, stream: true, temperature: 0.3 }),
         signal: ctrl.signal,
@@ -254,5 +258,5 @@ export function createProvider(env = process.env) {
       signal?.removeEventListener('abort', onAbort);
     }
   }
-  return { name: 'openai-compatible', stream };
+  return { name, stream };
 }

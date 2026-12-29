@@ -60,7 +60,7 @@ function applyQuery(docs, query) {
   return out;
 }
 
-export function createApp({ repo, provider }) {
+export function createApp({ repo, provider, config }) {
   const app = express();
   app.use(express.json({ limit: '2mb' }));
   app.use(express.static(PUBLIC_DIR, { index: 'index.html', extensions: ['html'] }));
@@ -88,7 +88,24 @@ export function createApp({ repo, provider }) {
   }
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, provider: provider.name });
+    res.json({ ok: true, provider: provider.name() });
+  });
+
+  // ---------- 运行时 LLM 配置 ----------
+  app.get('/api/config', (_req, res) => {
+    res.json({ config: config.public() });
+  });
+
+  app.put('/api/config', (req, res) => {
+    const body = req.body || {};
+    // apiKey 未传（undefined）表示保留；传空字符串表示清空
+    const next = {};
+    if ('apiKey' in body) next.apiKey = String(body.apiKey ?? '');
+    if ('baseUrl' in body) next.baseUrl = String(body.baseUrl ?? '');
+    if ('model' in body) next.model = String(body.model ?? '');
+    if ('timeoutMs' in body) next.timeoutMs = Number(body.timeoutMs);
+    const pub = config.set(next);
+    res.json({ config: pub, provider: provider.name() });
   });
 
   // ---------- apps ----------
@@ -183,7 +200,7 @@ export function createApp({ repo, provider }) {
 
       const meta = {
         collections: result.collections,
-        provider: provider.name,
+        provider: provider.name(),
         version: (existing?.meta?.version || 0) + 1,
       };
       const saved = existing

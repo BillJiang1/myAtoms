@@ -52,6 +52,9 @@
     dataHint: $('#data-hint'), dataView: $('#data-view'),
     codeView: $('#code-view code'), reloadBtn: $('#reload-preview'),
     toast: $('#toast'),
+    settingsBtn: $('#settings-btn'), settingsModal: $('#settings-modal'),
+    cfgKey: $('#cfg-key'), cfgBase: $('#cfg-base'), cfgModel: $('#cfg-model'),
+    cfgSave: $('#cfg-save'), cfgStatus: $('#cfg-status'),
   };
 
   function toast(msg) {
@@ -461,13 +464,67 @@
     }
   });
 
+  // ---------- 设置弹窗 ----------
+  async function updateProviderBadge() {
+    try {
+      const h = await (await fetch('/api/health')).json();
+      els.providerBadge.textContent = h.provider === 'mock' ? '内置 Mock 生成器' : 'LLM';
+    } catch { /* ignore */ }
+  }
+
+  function openSettings() {
+    els.cfgStatus.textContent = '';
+    els.cfgStatus.classList.remove('err');
+    els.cfgKey.value = '';
+    els.settingsModal.hidden = false;
+    fetch('/api/config')
+      .then((r) => r.json())
+      .then(({ config }) => {
+        els.cfgBase.value = config.baseUrl || '';
+        els.cfgModel.value = config.model || '';
+        els.cfgKey.placeholder = config.hasKey ? `已配置（${config.apiKey}）` : 'sk-...（留空 = 使用 Mock）';
+      })
+      .catch(() => {});
+  }
+
+  function closeSettings() {
+    els.settingsModal.hidden = true;
+  }
+
+  els.settingsBtn.addEventListener('click', openSettings);
+  els.settingsModal.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', closeSettings));
+
+  els.cfgSave.addEventListener('click', async () => {
+    els.cfgSave.disabled = true;
+    els.cfgStatus.textContent = '保存中…';
+    els.cfgStatus.classList.remove('err');
+    try {
+      const body = { baseUrl: els.cfgBase.value.trim(), model: els.cfgModel.value.trim() };
+      // 输入了内容才提交 key；留空表示「保留原 key」
+      if (els.cfgKey.value.trim()) body.apiKey = els.cfgKey.value.trim();
+      const res = await fetch('/api/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || `保存失败 (${res.status})`);
+      const data = await res.json();
+      els.cfgStatus.textContent = `已保存，当前生成器：${data.provider === 'mock' ? '内置 Mock' : '真实 LLM'}`;
+      els.cfgKey.value = '';
+      els.cfgKey.placeholder = data.config.hasKey ? `已配置（${data.config.apiKey}）` : 'sk-...（留空 = 使用 Mock）';
+      await updateProviderBadge();
+      toast('设置已保存并生效');
+    } catch (err) {
+      els.cfgStatus.textContent = err.message;
+      els.cfgStatus.classList.add('err');
+    } finally {
+      els.cfgSave.disabled = false;
+    }
+  });
+
   // ---------- 启动 ----------
   (async () => {
-    try {
-      const r = await fetch('/api/health');
-      const h = await r.json();
-      els.providerBadge.textContent = h.provider === 'mock' ? '内置 Mock 生成器' : 'LLM: ' + h.provider;
-    } catch { /* ignore */ }
+    await updateProviderBadge();
     await refreshAppList();
     const appParam = params.get('app');
     if (appParam) {

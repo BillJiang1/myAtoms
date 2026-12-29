@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { extractJson, normalizeResult, validateResult, createProvider, buildMessages } from '../src/llm.js';
+import { LLMConfig } from '../src/config.js';
+
+/** 无 Key 的 mock 配置 */
+function mockConfig(env = {}) {
+  return new LLMConfig('/tmp/asb-llm-test-config.json', env);
+}
 
 test('extractJson：直接 JSON / 代码块包裹 / 前后有废话', () => {
   assert.deepEqual(extractJson('{"a":1}'), { a: 1 });
@@ -72,8 +78,8 @@ test('buildMessages：新对话与迭代对话的结构', () => {
 });
 
 test('无 API Key 时使用 mock provider，且输出可被解析并通过校验', async () => {
-  const provider = createProvider({});
-  assert.equal(provider.name, 'mock');
+  const provider = createProvider(mockConfig());
+  assert.equal(provider.name(), 'mock');
 
   const messages = buildMessages({ message: '做一个记账本，记录收入和支出' });
   let raw = '';
@@ -88,7 +94,7 @@ test('无 API Key 时使用 mock provider，且输出可被解析并通过校验
 });
 
 test('mock provider：关键词路由到不同模板', async () => {
-  const provider = createProvider({});
+  const provider = createProvider(mockConfig());
   const cases = [
     ['做个待办清单', 'todos'],
     ['做一个番茄钟计时器', 'sessions'],

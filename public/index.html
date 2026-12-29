@@ -20,6 +20,7 @@
         <select id="app-switcher" title="我的应用" hidden></select>
         <button id="new-app" class="btn ghost small" hidden>＋ 新建应用</button>
         <button id="share-btn" class="btn ghost small" title="复制找回链接，换设备也能打开你的应用">复制找回链接</button>
+        <button id="settings-btn" class="btn ghost small" title="配置大模型 Key">⚙ 设置</button>
       </div>
     </header>
 
@@ -86,6 +87,38 @@
   </div>
 
   <div id="toast" class="toast"></div>
+
+  <!-- 设置弹窗 -->
+  <div id="settings-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3>大模型设置</h3>
+        <button class="modal-close" data-close aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint">配置后立即生效并保存到本地，重启仍保留。留空 Key 则使用内置 Mock 生成器。</p>
+        <label class="field">
+          <span>API Key</span>
+          <input id="cfg-key" type="password" placeholder="sk-...（留空 = 使用 Mock）" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>接口地址（OpenAI 兼容）</span>
+          <input id="cfg-base" type="text" placeholder="https://api.openai.com/v1" />
+        </label>
+        <label class="field">
+          <span>模型名</span>
+          <input id="cfg-model" type="text" placeholder="gpt-4o-mini" />
+        </label>
+        <div class="modal-status" id="cfg-status"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" data-close>取消</button>
+        <button class="btn primary" id="cfg-save">保存</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/main.js"></script>
 </body>
 </html>

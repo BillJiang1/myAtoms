@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { openDb, createRepo } from '../src/db.js';
 import { createProvider } from '../src/llm.js';
 import { createApp, injectSdk } from '../src/app.js';
+import { LLMConfig } from '../src/config.js';
 
 const OWNER = 'owner_test_123456';
 const OTHER = 'owner_other_123456';
@@ -11,7 +12,8 @@ let server, base;
 
 before(async () => {
   const repo = createRepo(openDb(':memory:'));
-  const app = createApp({ repo, provider: createProvider({}) });
+  const config = new LLMConfig('/tmp/asb-test-config.json', {});
+  const app = createApp({ repo, provider: createProvider(config), config });
   await new Promise((resolve) => {
     server = app.listen(0, () => resolve());
   });

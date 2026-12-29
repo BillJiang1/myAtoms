@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { openDb, createRepo } from './db.js';
 import { createProvider } from './llm.js';
 import { createApp } from './app.js';
+import { LLMConfig } from './config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -34,9 +35,10 @@ const dbFile = process.env.DB_FILE || join(ROOT, 'data', 'demo.db');
 
 const db = openDb(dbFile);
 const repo = createRepo(db);
-const provider = createProvider();
-const app = createApp({ repo, provider });
+const config = new LLMConfig(process.env.CONFIG_FILE || join(ROOT, 'data', 'llm-config.json'));
+const provider = createProvider(config);
+const app = createApp({ repo, provider, config });
 
 app.listen(port, () => {
-  console.log(`\n  AI Site Builder Demo\n  → http://localhost:${port}\n  生成器: ${provider.name}\n  数据库: ${dbFile}\n`);
+  console.log(`\n  AI Site Builder Demo\n  → http://localhost:${port}\n  生成器: ${provider.name()}\n  数据库: ${dbFile}\n  配置文件: ${config.filePath}\n`);
 });
